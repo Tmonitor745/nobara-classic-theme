@@ -1,5 +1,5 @@
 [kdeglobals][KDE]
-widgetStyle=Nobara
+widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=Nobara
@@ -26,4 +26,4 @@ library=org.kde.breeze
 OutlineIntensity=OutlineOff
 
 [KSplash]
-Theme=org.nobaraproject
+Theme=org.nobaraproject.desktop
