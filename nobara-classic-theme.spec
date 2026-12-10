@@ -1,5 +1,5 @@
 Name:           nobara-classic-theme
-Version:        6.8.4
+Version:        6.8.5
 Release:        1%{?dist}
 Summary:        Unofficial continuation of the kde-nobara theme since GE discontinued it
 License:        GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND LGPL-2.0-or-later AND CC-BY-SA-4.0
@@ -43,5 +43,8 @@ cp -a extras/system-defaults/xdg %{buildroot}%{_datadir}/%{name}/
 %{_datadir}/themes/Nobara/
 
 %changelog
+* Thu Dec 10 2026 Tmonitor745 <tmonitor745@proton.me> - 6.8.5-1
+- Plasma style now follows the active color scheme
+
 * Tue Dec 08 2026 Tmonitor745 <tmonitor745@proton.me> - 6.8.4-1
 - Community fork of kde-nobara 6.8.3-2
