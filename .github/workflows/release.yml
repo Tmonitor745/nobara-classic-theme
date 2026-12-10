@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - name: Install build tools
+        run: dnf -y install git rpm-build
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build RPM
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          spec=nobara-classic-theme.spec
+          version=$(sed -n 's/^Version: *//p' "$spec")
+
+          # On a release, the tag (v1.2.3 or 1.2.3) must match the spec version.
+          if [ "$EVENT" = release ] && [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Release tag '$TAG' does not match Version '$version' in $spec"
+            exit 1
+          fi
+
+          mkdir -p src out
+          git archive --prefix="nobara-classic-theme-$version/" \
+            -o "src/nobara-classic-theme-$version.tar.gz" HEAD
+          rpmbuild -ba --define "_sourcedir $PWD/src" \
+            --define "_rpmdir $PWD/out" --define "_srcrpmdir $PWD/out" "$spec"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpms
+          path: out/**/*.rpm
+
+  release-assets:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rpms
+          path: rpms
+      - name: Attach RPMs to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: find rpms -name '*.rpm' -print0 | xargs -0 gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY"
+
+  copr:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the release is the tip of main
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::This release is not the latest commit on main, so COPR would build different code. Release from main."
+            exit 1
+          fi
+      - name: Trigger COPR build
+        env:
+          COPR_WEBHOOK_URL: ${{ secrets.COPR_WEBHOOK_URL }}
+        run: curl --fail --silent --show-error -X POST "$COPR_WEBHOOK_URL"
