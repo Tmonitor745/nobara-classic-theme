@@ -1,6 +1,9 @@
 name: Release
 
 on:
+  push:
+    branches: [main]   # test build only, no upload
+  pull_request:       # test build only, no upload
   release:
     types: [published]
   workflow_dispatch:
